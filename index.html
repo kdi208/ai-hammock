@@ -761,7 +761,7 @@
     <section class="board" id="board" aria-label="AI Agency Tier List"></section>
 
     <div class="info-strip" id="info-strip">
-      Drag any tile into a tier, or click a tile then click a tier (or press S–F).
+      Drag any tile into a tier, or click a tile then click a tier (or press S, A, B, C, F).
     </div>
 
     <section class="tray-section" aria-label="Unranked applications">
@@ -826,38 +826,32 @@
       var TIERS = [
         {
           id: 'S',
-          label: 'Harder fights',
-          meaning: 'Good AI pushes us into harder struggles — longer lives, new frontiers, more humans',
+          label: 'Übermensch',
+          meaning: 'Expands human limits — longer lives, new frontiers, more humans',
           color: '#C83E1D'
         },
         {
           id: 'A',
-          label: 'Keep the stick',
-          meaning: 'The computer gets you there; a human still flies the landing',
+          label: 'Cyborg',
+          meaning: 'AI makes you sharper; a human is still driving',
           color: '#2A6F4E'
         },
         {
           id: 'B',
-          label: 'Kills drudgery',
-          meaning: 'Removes degrading toil — useful, never sacred',
-          color: '#375A7F'
-        },
-        {
-          id: 'C',
-          label: 'Coasting',
-          meaning: 'Convenient, numbing, easy to drift into',
+          label: 'NPC',
+          meaning: 'Coasting on autopilot, going through the motions',
           color: '#9A762A'
         },
         {
-          id: 'D',
-          label: 'Forgot how to fly',
-          meaning: 'Autopilot switches off in a storm and nobody remembers manual control',
+          id: 'C',
+          label: 'iPad Kid',
+          meaning: 'Pacified, attention outsourced, losing the skill',
           color: '#7A3E2D'
         },
         {
           id: 'F',
-          label: 'Grain dole',
-          meaning: 'Pure bread and circuses — a fed crowd that stopped mattering',
+          label: 'WALL-E',
+          meaning: 'Fed, reclined, zero agency — the AI hammock',
           color: '#23201C'
         }
       ];
@@ -909,11 +903,11 @@
         { id: '19', label: 'UBI / AI dividend', role: 'sedation', clarifier: 'Machines do the work and a monthly check covers the rest', icon: 'dole' }
       ];
 
-      var DEFAULT_INFO = 'Drag any tile into a tier, or click a tile then click a tier (or press S–F).';
+      var DEFAULT_INFO = 'Drag any tile into a tier, or click a tile then click a tier (or press S, A, B, C, F).';
       var MAX_CUSTOM_TILES = 12;
 
       var state = {
-        zones: { S: [], A: [], B: [], C: [], D: [], F: [], unranked: [] },
+        zones: { S: [], A: [], B: [], C: [], F: [], unranked: [] },
         customTiles: [],
         selectedId: null,
         draggingId: null
@@ -980,7 +974,7 @@
       function computeVerdict() {
         var allMap = getAllTilesMap();
         var ranked = [];
-        ['S', 'A', 'B', 'C', 'D', 'F'].forEach(function (tId) {
+        ['S', 'A', 'B', 'C', 'F'].forEach(function (tId) {
           state.zones[tId].forEach(function (id) {
             var tile = allMap[id];
             if (tile) ranked.push({ tier: tId, role: tile.role || 'custom' });
@@ -990,28 +984,30 @@
         if (ranked.length < 3) return null;
 
         var total = ranked.length;
-        var dfCount = 0;
-        var bcCount = 0;
+        var cfCount = 0;
         var frontierTotal = 0;
         var frontierLow = 0;
-        var frontierHigh = 0;
+        var frontierS = 0;
+        var goodHigh = 0;
         var sedationHigh = 0;
         var coastingHigh = 0;
         var sedationOrCoastingLow = 0;
 
         ranked.forEach(function (item) {
-          var isHigh = item.tier === 'S' || item.tier === 'A';
-          var isMid = item.tier === 'B' || item.tier === 'C';
-          var isLow = item.tier === 'D' || item.tier === 'F';
-          var isCdf = item.tier === 'C' || isLow;
+          var isS = item.tier === 'S';
+          var isHigh = isS || item.tier === 'A';
+          var isLow = item.tier === 'C' || item.tier === 'F';
+          var isBcf = item.tier === 'B' || isLow;
 
-          if (isLow) dfCount++;
-          if (isMid) bcCount++;
+          if (isLow) cfCount++;
 
           if (item.role === 'frontier') {
             frontierTotal++;
-            if (isHigh) frontierHigh++;
-            if (isCdf) frontierLow++;
+            if (isS) frontierS++;
+            if (isHigh) goodHigh++;
+            if (isBcf) frontierLow++;
+          } else if (item.role === 'builder') {
+            if (isHigh) goodHigh++;
           } else if (item.role === 'sedation') {
             if (isHigh) sedationHigh++;
             if (isLow) sedationOrCoastingLow++;
@@ -1021,27 +1017,27 @@
           }
         });
 
-        if (dfCount / total >= 0.65 && frontierTotal > 0 && frontierLow / frontierTotal >= 0.5) {
-          return { title: 'DOOMER PARALYSIS', sub: 'You fear the future more than you want to build it' };
+        if (cfCount / total >= 0.65 && frontierTotal > 0 && frontierLow / frontierTotal >= 0.5) {
+          return { title: 'DOOMER', sub: 'You fear the future more than you want to build it' };
         }
         if (sedationHigh >= 2) {
-          return { title: 'HAMMOCK ARCHITECT', sub: 'Bread, circuses, and zero friction' };
+          return { title: 'WALL-E', sub: 'Fed, reclined, zero agency' };
         }
         if (sedationHigh >= 1 || coastingHigh >= 2) {
-          return { title: 'COASTING TECHIE', sub: 'AI take the wheel' };
+          return { title: 'IPAD KID', sub: 'Pacified and outsourcing your brain' };
         }
-        if (frontierHigh >= 2 && sedationOrCoastingLow >= 2 && sedationHigh === 0) {
-          return { title: 'NO GRAIN DOLES', sub: 'Humanist expansionist. Keep the stick' };
+        if (frontierS >= 2 && sedationOrCoastingLow >= 2 && sedationHigh === 0) {
+          return { title: 'ÜBERMENSCH', sub: 'Humanist expansionist — no grain doles' };
         }
-        if (bcCount / total >= 0.6) {
-          return { title: 'MIDWIT HEDGER', sub: 'Safe takes. Pick a side' };
+        if (goodHigh >= 2 && sedationOrCoastingLow >= 1 && sedationHigh === 0) {
+          return { title: 'CYBORG', sub: 'Human still driving the machine' };
         }
-        return { title: 'SPLIT VERDICT', sub: 'Half frontier, half autopilot' };
+        return { title: 'CERTIFIED NPC', sub: 'Coasting on autopilot' };
       }
 
       function resetToDefault() {
         state.zones = {
-          S: [], A: [], B: [], C: [], D: [], F: [],
+          S: [], A: [], B: [], C: [], F: [],
           unranked: BUILTIN_TILES.map(function (t) { return t.id; })
         };
         state.customTiles = [];
@@ -1105,7 +1101,7 @@
         BUILTIN_TILES.forEach(function (t) { validMap[t.id] = true; });
         parsedCustom.forEach(function (t) { validMap[t.id] = true; });
 
-        var newZones = { S: [], A: [], B: [], C: [], D: [], F: [], unranked: [] };
+        var newZones = { S: [], A: [], B: [], C: [], F: [], unranked: [] };
         var seen = Object.create(null);
 
         if (boardPart) {
@@ -1472,7 +1468,7 @@
         }
         if (!state.selectedId) return;
         var key = e.key.toUpperCase();
-        if (key === 'S' || key === 'A' || key === 'B' || key === 'C' || key === 'D' || key === 'F') {
+        if (key === 'S' || key === 'A' || key === 'B' || key === 'C' || key === 'F') {
           e.preventDefault();
           moveTile(state.selectedId, key, null);
         } else if (e.key === 'Backspace' || e.key === 'Delete' || key === 'U') {
